@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from app.connectors.base import BaseConnector, register_connector
+
+_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _quote_ident(name: str) -> str:
+    """Quote a SQL identifier to prevent injection."""
+    if not _IDENTIFIER_RE.match(name):
+        raise ValueError(f"Invalid SQL identifier: {name!r}")
+    return f'"{name}"'
 
 
 @register_connector("postgres")
@@ -55,9 +65,9 @@ class PostgresConnector(BaseConnector):
             password=config.get("password", ""),
         )
         try:
-            table = config["table"]
+            table = _quote_ident(config["table"])
             columns = list(data[0].keys())
-            col_list = ", ".join(columns)
+            col_list = ", ".join(_quote_ident(c) for c in columns)
             placeholders = ", ".join(f"${i+1}" for i in range(len(columns)))
 
             mode = config.get("mode", "insert")
@@ -67,9 +77,12 @@ class PostgresConnector(BaseConnector):
             sql = f"INSERT INTO {table} ({col_list}) VALUES ({placeholders})"
 
             if mode == "upsert" and "conflict_column" in config:
-                conflict_col = config["conflict_column"]
-                update_cols = [c for c in columns if c != conflict_col]
-                update_clause = ", ".join(f"{c} = EXCLUDED.{c}" for c in update_cols)
+                conflict_col = _quote_ident(config["conflict_column"])
+                update_cols = [c for c in columns if c != config["conflict_column"]]
+                update_clause = ", ".join(
+                    f"{_quote_ident(c)} = EXCLUDED.{_quote_ident(c)}"
+                    for c in update_cols
+                )
                 sql += f" ON CONFLICT ({conflict_col}) DO UPDATE SET {update_clause}"
 
             for row in data:
