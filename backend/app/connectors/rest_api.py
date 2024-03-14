@@ -49,13 +49,14 @@ class RestAPIConnector(BaseConnector):
 
         page_size = config.get("page_size", 100)
         max_pages = config.get("max_pages", 10)
+        timeout = config.get("timeout", 30)
         pagination_type = config.get("pagination_type")
         pagination_param = config.get("pagination_param", "offset")
         data_path = config.get("data_path")
 
         all_records: list[dict[str, Any]] = []
 
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=float(timeout)) as client:
             for page in range(max_pages):
                 if pagination_type == "offset":
                     params[pagination_param] = page * page_size
@@ -129,7 +130,9 @@ class RestAPIConnector(BaseConnector):
 
         batch = config.get("batch", False)
 
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        timeout = config.get("timeout", 30)
+
+        async with httpx.AsyncClient(timeout=float(timeout)) as client:
             if batch:
                 response = await client.post(url, json=data, headers=headers)
                 response.raise_for_status()
@@ -158,6 +161,11 @@ class RestAPIConnector(BaseConnector):
                 },
                 "page_size": {"type": "integer", "default": 100},
                 "max_pages": {"type": "integer", "default": 10},
+                "timeout": {
+                    "type": "integer",
+                    "default": 30,
+                    "description": "HTTP request timeout in seconds",
+                },
             },
             "required": ["url"],
         }
