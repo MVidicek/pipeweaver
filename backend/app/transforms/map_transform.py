@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from app.transforms import BaseTransform, register_transform
+
+logger = logging.getLogger(__name__)
 
 
 @register_transform("map")
@@ -41,7 +44,11 @@ class MapTransform(BaseTransform):
                 try:
                     # Provide row values as local variables for the expression
                     row[col_name] = eval(expression, {"__builtins__": {}}, row)  # noqa: S307
-                except Exception:
+                except Exception as exc:
+                    logger.warning(
+                        "Computed column %r failed for expression %r: %s",
+                        col_name, expression, exc,
+                    )
                     row[col_name] = None
 
             # Drop columns
