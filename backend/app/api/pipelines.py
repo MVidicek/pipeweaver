@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.dag import validate_dag
 from app.core.scheduler import schedule_pipeline, unschedule_pipeline
 from app.db import get_session
 from app.models.pipeline import (
@@ -16,6 +18,8 @@ from app.models.pipeline import (
     PipelineResponse,
     PipelineUpdate,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/pipelines", tags=["pipelines"])
 
@@ -37,11 +41,20 @@ async def create_pipeline(
     session: AsyncSession = Depends(get_session),
 ):
     """Create a new pipeline."""
+    nodes_raw = [n.model_dump() for n in body.nodes]
+    edges_raw = [e.model_dump() for e in body.edges]
+
+    if nodes_raw and edges_raw:
+        try:
+            validate_dag(nodes_raw, edges_raw)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     pipeline = Pipeline(
         name=body.name,
         description=body.description,
-        nodes=[n.model_dump() for n in body.nodes],
-        edges=[e.model_dump() for e in body.edges],
+        nodes=nodes_raw,
+        edges=edges_raw,
         schedule=body.schedule,
     )
     session.add(pipeline)
@@ -88,6 +101,13 @@ async def update_pipeline(
         pipeline.nodes = [n.model_dump() for n in body.nodes]
     if body.edges is not None:
         pipeline.edges = [e.model_dump() for e in body.edges]
+
+    if body.nodes is not None or body.edges is not None:
+        try:
+            validate_dag(pipeline.nodes or [], pipeline.edges or [])
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     if body.is_active is not None:
         pipeline.is_active = body.is_active
 
