@@ -16,6 +16,7 @@ export default function PipelinesPage() {
   const router = useRouter();
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
   const [newDesc, setNewDesc] = useState("");
@@ -23,7 +24,7 @@ export default function PipelinesPage() {
   const load = () => {
     listPipelines()
       .then(setPipelines)
-      .catch(() => {})
+      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load pipelines"))
       .finally(() => setLoading(false));
   };
 
@@ -40,7 +41,7 @@ export default function PipelinesPage() {
       setNewDesc("");
       router.push(`/pipelines/${p.id}/editor`);
     } catch (e) {
-      console.error(e);
+      setError(e instanceof Error ? e.message : "Failed to create pipeline");
     }
   };
 
@@ -60,6 +61,12 @@ export default function PipelinesPage() {
 
   return (
     <div className="p-8 space-y-6">
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+          {error}
+        </div>
+      )}
+
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Pipelines</h1>

@@ -19,6 +19,7 @@ export default function RunsPage() {
   const [runs, setRuns] = useState<PipelineRun[]>([]);
   const [selectedRun, setSelectedRun] = useState<PipelineRun | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
     try {
@@ -29,7 +30,7 @@ export default function RunsPage() {
       setPipeline(p);
       setRuns(r);
     } catch (e) {
-      console.error(e);
+      setError(e instanceof Error ? e.message : "Failed to load runs");
     } finally {
       setLoading(false);
     }
@@ -49,7 +50,7 @@ export default function RunsPage() {
       const detailed = await getRun(run.id);
       setSelectedRun(detailed);
     } catch (e) {
-      console.error(e);
+      setError(e instanceof Error ? e.message : "Failed to load run details");
     }
   };
 
@@ -63,6 +64,12 @@ export default function RunsPage() {
 
   return (
     <div className="p-8 space-y-6">
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+          {error}
+        </div>
+      )}
+
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link href="/pipelines">
