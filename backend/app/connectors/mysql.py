@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from app.connectors.base import BaseConnector, register_connector
+
+_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _quote_ident(name: str) -> str:
+    """Quote a MySQL identifier with backticks to prevent injection."""
+    if not _IDENTIFIER_RE.match(name):
+        raise ValueError(f"Invalid SQL identifier: {name!r}")
+    return f"`{name}`"
 
 
 @register_connector("mysql")
@@ -56,9 +66,9 @@ class MySQLConnector(BaseConnector):
             password=config.get("password", ""),
         )
         try:
-            table = config["table"]
+            table = _quote_ident(config["table"])
             columns = list(data[0].keys())
-            col_list = ", ".join(columns)
+            col_list = ", ".join(_quote_ident(c) for c in columns)
             placeholders = ", ".join(["%s"] * len(columns))
 
             mode = config.get("mode", "insert")
@@ -69,7 +79,8 @@ class MySQLConnector(BaseConnector):
 
                 if mode == "upsert":
                     update_clause = ", ".join(
-                        f"{c} = VALUES({c})" for c in columns
+                        f"{_quote_ident(c)} = VALUES({_quote_ident(c)})"
+                        for c in columns
                     )
                     sql = (
                         f"INSERT INTO {table} ({col_list}) VALUES ({placeholders}) "
