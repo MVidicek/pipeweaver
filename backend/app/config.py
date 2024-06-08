@@ -1,4 +1,11 @@
+import logging
+import warnings
+
 from pydantic_settings import BaseSettings
+
+logger = logging.getLogger(__name__)
+
+_DEFAULT_KEY = "change-me-in-production-use-fernet-key"
 
 
 class Settings(BaseSettings):
@@ -10,7 +17,7 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:3000"]
 
-    encryption_key: str = "change-me-in-production-use-fernet-key"
+    encryption_key: str = _DEFAULT_KEY
 
     scheduler_enabled: bool = True
 
@@ -21,3 +28,10 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+if settings.encryption_key == _DEFAULT_KEY:
+    warnings.warn(
+        "PW_ENCRYPTION_KEY is using the default value. "
+        "Set a proper Fernet key via environment variable for production use.",
+        stacklevel=1,
+    )
