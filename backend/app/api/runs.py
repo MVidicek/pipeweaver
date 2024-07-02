@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
@@ -15,7 +16,12 @@ from app.db import async_session_factory, get_session
 from app.models.pipeline import Pipeline
 from app.models.run import PipelineRun, PipelineRunResponse, RunStatus
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api/runs", tags=["runs"])
+
+# Track background execution tasks so they aren't garbage-collected
+_background_tasks: set[asyncio.Task] = set()
 
 
 @router.post("", status_code=201)
@@ -30,13 +36,15 @@ async def trigger_run(
     if pipeline is None:
         raise HTTPException(status_code=404, detail="Pipeline not found")
 
-    # Run in background task
+    # Run in background task with proper lifecycle tracking
     async def _run():
         async with async_session_factory() as run_session:
             engine = PipelineEngine(run_session)
             await engine.execute(pipeline_id)
 
     task = asyncio.create_task(_run())
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
 
     return {"message": "Pipeline execution started", "pipeline_id": pipeline_id}
 
