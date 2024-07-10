@@ -37,6 +37,7 @@ export default function EditorPage() {
   const [edges, setEdges] = useState<Edge[]>([]);
   const [selectedNode, setSelectedNode] = useState<PipelineNode | null>(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([getPipeline(pipelineId), getNodeTypes()])
@@ -66,7 +67,7 @@ export default function EditorPage() {
         }));
         setEdges(rfEdges);
       })
-      .catch(console.error);
+      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load pipeline"));
   }, [pipelineId]);
 
   const onNodesChange: OnNodesChange = useCallback(
@@ -118,7 +119,7 @@ export default function EditorPage() {
         edges: pipelineEdges as any,
       });
     } catch (e) {
-      console.error("Save failed:", e);
+      setError(e instanceof Error ? e.message : "Save failed");
     } finally {
       setSaving(false);
     }
@@ -130,7 +131,7 @@ export default function EditorPage() {
       await triggerRun(pipelineId);
       router.push(`/pipelines/${pipelineId}/runs`);
     } catch (e) {
-      console.error("Run failed:", e);
+      setError(e instanceof Error ? e.message : "Run failed");
     }
   };
 
@@ -187,6 +188,12 @@ export default function EditorPage() {
           </Button>
         </div>
       </div>
+
+      {error && (
+        <div className="bg-red-50 border-b border-red-200 text-red-700 px-4 py-2 text-sm">
+          {error}
+        </div>
+      )}
 
       {/* Editor body */}
       <div className="flex flex-1 overflow-hidden">

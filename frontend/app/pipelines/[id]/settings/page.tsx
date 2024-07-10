@@ -20,14 +20,17 @@ export default function SettingsPage() {
   const [description, setDescription] = useState("");
   const [schedule, setSchedule] = useState("");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getPipeline(pipelineId).then((p) => {
-      setPipeline(p);
-      setName(p.name);
-      setDescription(p.description);
-      setSchedule(p.schedule || "");
-    });
+    getPipeline(pipelineId)
+      .then((p) => {
+        setPipeline(p);
+        setName(p.name);
+        setDescription(p.description);
+        setSchedule(p.schedule || "");
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load settings"));
   }, [pipelineId]);
 
   const handleSave = async () => {
@@ -40,7 +43,7 @@ export default function SettingsPage() {
       } as any);
       setPipeline(updated);
     } catch (e) {
-      console.error(e);
+      setError(e instanceof Error ? e.message : "Failed to save settings");
     } finally {
       setSaving(false);
     }
@@ -62,6 +65,12 @@ export default function SettingsPage() {
 
   return (
     <div className="p-8 space-y-6 max-w-2xl">
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+          {error}
+        </div>
+      )}
+
       <div className="flex items-center gap-3">
         <Link href={`/pipelines/${pipelineId}/editor`}>
           <Button variant="ghost" size="sm">

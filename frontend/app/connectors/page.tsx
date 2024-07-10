@@ -29,6 +29,7 @@ const TYPE_ICONS: Record<string, React.ReactNode> = {
 export default function ConnectorsPage() {
   const [connectors, setConnectors] = useState<ConnectorConfig[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
   const [newType, setNewType] = useState("postgres");
@@ -37,7 +38,7 @@ export default function ConnectorsPage() {
   const load = () => {
     listConnectors()
       .then(setConnectors)
-      .catch(() => {})
+      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load connectors"))
       .finally(() => setLoading(false));
   };
 
@@ -58,7 +59,7 @@ export default function ConnectorsPage() {
       setConfigFields({});
       load();
     } catch (e) {
-      console.error(e);
+      setError(e instanceof Error ? e.message : "Failed to create connector");
     }
   };
 
@@ -127,6 +128,12 @@ export default function ConnectorsPage() {
 
   return (
     <div className="p-8 space-y-6">
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+          {error}
+        </div>
+      )}
+
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Connectors</h1>
