@@ -55,17 +55,7 @@ npm run dev
 
 ## Screenshots
 
-> Pipeline editor with drag-and-drop DAG builder
-
-![Pipeline Editor](docs/screenshots/editor.png)
-
-> Real-time run monitoring with per-node status
-
-![Run Monitor](docs/screenshots/runs.png)
-
-> Dashboard with pipeline overview
-
-![Dashboard](docs/screenshots/dashboard.png)
+> *Screenshots coming soon — run it locally to see the UI.*
 
 ## Connectors
 
